@@ -24,8 +24,8 @@
     {"state": "no",   "label": "✗",   "title": "出现新叙事 / 新渠道",     "note": "主权储备？养老金？目前没看到"}
   ],
 
-  "etf": {"date": "11-27", "value": "−$3.89 亿", "cls": "t-bad", "note": "11-27（感恩节后半日盘）单日净流出，IBIT −$3.27 亿（Coin Alert News 11-29）；截至 11-25 连续 7 个交易日流出合计约 −$30.5 亿（Farside，转引自 The Crypto Times 11-26）；11 月截至 11-27 累计约 −$57.8 亿，创上市以来单月最大（各家统计口径有出入）"},
-  "fed": {"rate": "3.75–4.00%", "note": "10-28 维持；10 月 CPI（11-10 公布）月增 0.4%，高于预期；12-09 加息 25bp 至 4.00–4.25% 概率 98.9%（CME FedWatch 11-27 快照，转引自 MarketIntel Labs）；Polymarket 约 94%"},
+  "etf": {"date": "12-04", "value": "−$5.36 亿", "cls": "t-bad", "note": "12-04 单日净流出 −$5.357 亿，12-03 −$7.156 亿（IBIT −$4.204 亿）（Farside）；截至 12-04 当周 5 天里 4 天流出，合计约 −$18 亿，IBIT 占约 85%（Farside，转引自 KuCoin 新闻 12-05）；11 月累计约 −$57.8 亿为上市以来单月最大"},
+  "fed": {"rate": "3.75–4.00%", "note": "10-28 维持；10 月 CPI 偏热；12-09 加息 25bp 至 4.00–4.25% 定价约 99%（CME FedWatch），Reuters 12-02 调查 93 位经济学家全部预期加息；Waller 曾提 50bp（多家媒体转引，12-06）"},
   "whale": {"value": "+6 万 BTC", "note": "8 月底以来吸筹（CryptoQuant 10-25）"},
 
   "manual_levels": [
@@ -48,7 +48,7 @@
     "没出现「联储暂停 + 周线 >$res_k」前，所有反弹按熊市反弹处理。"
   ],
 
-  "event": {"date": "12·09", "text": "FOMC 议息（附点阵图）。10 月 CPI 偏热，市场几乎全押加息 25bp（FedWatch 98.9%，11-27）。看点是加不加和点阵图：若放话还要加，走情景 2；若不加或暗示到顶，情景 1 / 3 概率上升。"},
+  "event": {"date": "12·09", "text": "FOMC 议息（附点阵图）。10 月 CPI 偏热，市场几乎全押加息 25bp（FedWatch 约 99%，12-06），Waller 提过 50bp。看点是加多少和点阵图：若放话还要加，走情景 2；若不加或暗示到顶，情景 1 / 3 概率上升。"},
 
   "footer_notes": "<p><b>未核实项：</b>MVRV / 实现价格当前值没拿到可信数字（见 <a href=\"https://studio.glassnode.com/charts/70aa2400-53ee-4cb3-477e-b55793aa210a?a=BTC\">Glassnode</a>）；加息概率为 CME FedWatch 二手引用。</p><p><b>来源：</b>Bybit 行情 / 费率 / OI · alternative.me 恐贪 · <a href=\"https://fortune.com/2026/07/12/bitcoin-bear-market-three-drivers-rebound/\">Fortune 07-12</a> · <a href=\"https://www.analyticsinsight.net/news/bitcoin-price-holds-near-usd-80k-as-traders-await-upcoming-fed-rate-decision\">Analytics Insight 10-25</a>（引 Farside / CryptoQuant）· <a href=\"https://www.kucoin.com/blog/is-2026-btc-crypto-crash-different-will-it-recover\">KuCoin 06-15</a> · 历史周期为训练知识。</p>"
 }
