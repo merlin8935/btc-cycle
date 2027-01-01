@@ -218,7 +218,10 @@ def broken_premises(live, data):
     review_by 是判断文字的有效期（例如议息日之后要重写），过期也算。"""
     # low_since / high_since：判断写下那天起的最低 / 最高价（含盘中）。破过一次就一直算失效，
     # 直到人工复核后更新 judged_at，不会因为价格回来就自动恢复。
-    since = [(hi, lo) for d, hi, lo in live["bars"] if d.strftime("%Y-%m-%d") >= data.get("judged_at", "")]
+    # 日线从吉隆坡 08:00 起算，跨过 judged_at 当天凌晨的那根也要算进去（宁可多报，不漏盘中破位）。
+    judged = data.get("judged_at")
+    since = [(hi, lo) for d, hi, lo in live["bars"]
+             if judged and (d + timedelta(days=1)).strftime("%Y-%m-%d") >= judged]
     live["high_since"] = max([hi for hi, _ in since] + [live["price"]])
     live["low_since"] = min([lo for _, lo in since] + [live["price"]])
     out = [f"「{p['msg']}」（实际 {k(live[p['var']])}）" for p in data.get("premises", [])
@@ -402,7 +405,7 @@ def build(live, data, history):
 
     # 价位梯：自动 + 手动，按价格降序，现价插入高亮
     levels = [
-        (live["res60"], None, "60 日高点", "周线站上 = 转牛清单第 3 项"),
+        (live["res60"], None, "60 日高点", "本周周线收盘要站上的位置"),
         (live["sma30"], None, "30 日均线", ""),
         (live["ma200"], None, "200 日均线", ""),
         (live["low"], None, "本轮低点", f"{v['low_ym']}，周线收破 = 熊市延长"),

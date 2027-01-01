@@ -1,5 +1,5 @@
 {
- "_说明": "手动维护的判断字段。文本里可以用 $price $funding $ls_ratio $ls_note $res_k $sup_k $sma30_k $ma200_k $low_k $low_ym $low_months $dd_low $months 等脚本变量。写法约定：变量只用来陈述当前事实；止损、停手、目标、条件里的价位一律写死（变量会跟着行情走，条件就失效了），已发生的事写死并带日期。premises 是判断文字依赖的价位前提（var 取 price / low / low_since / high_since / sup30 / res60 / ma200 / sma30，low_since / high_since 是 judged_at 那天起的最低 / 最高价，破过一次就一直算失效，复核后更新 judged_at 才清），review_by 是判断的有效期；脚本每天核对，失效就在页面判断区标红并打印 ALERT。review_flags 是周一复核发现、待用户处理的矛盾（数组）。行情类提示（测试低点、破 30 日低点、周线突破、费率过热）由脚本现算，不要写进这里。",
+ "_说明": "手动维护的判断字段。文本里可以用 $price $funding $ls_ratio $ls_note $res_k $sup_k $sma30_k $ma200_k $low_k $low_ym $low_months $dd_low $months 等脚本变量。写法约定：变量只用来陈述当前事实；止损、停手、目标、条件里的价位一律写死（变量会跟着行情走，条件就失效了），已发生的事写死并带日期。premises 是判断文字依赖的价位前提（var 取 price / low / low_since / high_since / sup30 / res60 / ma200 / sma30，low_since / high_since 是 judged_at 那天起（含跨过当天凌晨的那根日线）的最低 / 最高价，judged_at 必须写成 YYYY-MM-DD，破过一次就一直算失效，复核后更新 judged_at 才清），review_by 是判断的有效期；脚本每天核对，失效就在页面判断区标红并打印 ALERT。review_flags 是周一复核发现、待用户处理的矛盾（数组）。行情类提示（测试低点、破 30 日低点、周线突破、费率过热）由脚本现算，不要写进这里。",
  "artifact_url": "https://claude.ai/artifact/KA7ywjoXcqZfRUJ3HgRWeb",
  "regime": "熊市",
  "phase_index": 4,
