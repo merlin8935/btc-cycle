@@ -193,7 +193,7 @@ def fetch():
         bn = dict(bn_ok=False, bn_long=0.0, top_long=0.0, taker=1.0)
 
     return dict(price=price, funding=funding, sma30=sma30, ma200=ma200, res60=res60, sup30=sup30,
-                break_ref=break_ref, low7=min(lows[:7]), high7=max(highs[:7]),  # 近 7 天高低，给判断前提用
+                break_ref=break_ref, bars=list(zip(dts, highs, lows)),  # 日线 (日期, 高, 低)，给判断前提用
                 ath=ath, ath_dt=ath_dt, low=low, low_dt=low_dt, weekly_break=weekly_break,
                 oi60=oi60, ls_ratio=ls_ratio, ls_long=buy * 100, fng=fng_now, **liq, **bn)
 
@@ -216,7 +216,12 @@ OPS = {">": lambda a, b: a > b, ">=": lambda a, b: a >= b, "<": lambda a, b: a <
 def broken_premises(live, data):
     """data.json 的 premises（判断文字依赖的价位前提）对照当前数字，返回已不成立的条目。
     review_by 是判断文字的有效期（例如议息日之后要重写），过期也算。"""
-    out = [f"「{p['msg']}」（现 {k(live[p['var']])}）" for p in data.get("premises", [])
+    # low_since / high_since：判断写下那天起的最低 / 最高价（含盘中）。破过一次就一直算失效，
+    # 直到人工复核后更新 judged_at，不会因为价格回来就自动恢复。
+    since = [(hi, lo) for d, hi, lo in live["bars"] if d.strftime("%Y-%m-%d") >= data.get("judged_at", "")]
+    live["high_since"] = max([hi for hi, _ in since] + [live["price"]])
+    live["low_since"] = min([lo for _, lo in since] + [live["price"]])
+    out = [f"「{p['msg']}」（实际 {k(live[p['var']])}）" for p in data.get("premises", [])
            if not OPS[p["op"]](live[p["var"]], p["value"])]
     if data.get("review_by") and datetime.now(KL).strftime("%Y-%m-%d") >= data["review_by"]:
         out.append(data.get("review_by_msg", f"判断有效期 {data['review_by']} 已过"))
@@ -226,7 +231,7 @@ def broken_premises(live, data):
 def review_flags(data):
     """周一复核留下、等用户处理的矛盾。任务写成字符串时也当一条处理。"""
     f = data.get("review_flags", [])
-    return [f] if isinstance(f, str) else list(f)
+    return [f] if isinstance(f, str) else [str(x) for x in f]
 
 
 def live_notes(live):
@@ -270,6 +275,7 @@ def build(live, data, history):
         funding=f"{live['funding']:+.3f}%",
         ls_ratio=f"{live['ls_ratio']:.2f}",
         res_k=k(live["res60"]), sup_k=k(live["sup30"]),
+        brk_k=k(live["break_ref"] if live["weekly_break"] else live["res60"]),
         sma30_k=k(live["sma30"]), ma200_k=k(live["ma200"]),
         oi60=f"{live['oi60']:+.0f}%",
         fng=str(live["fng"]), fng_note=fng_note,
