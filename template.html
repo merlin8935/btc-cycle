@@ -136,7 +136,7 @@ footer a{color:var(--accent)}
 <header>
   <div class="eyebrow">Bitcoin · 周期定位</div>
   <h1>$title</h1>
-  <div class="asof"><span class="dot" id="dot"></span><span id="asof">快照 $asof（吉隆坡）</span> · Bybit 永续 · 判断每日 08:38 复核</div>
+  <div class="asof"><span class="dot" id="dot"></span><span id="asof">快照 $asof（吉隆坡）</span> · Bybit 永续 · 判断写于 $judged_at，前提每日核对</div>
 </header>
 
 <div class="grid">
@@ -249,7 +249,7 @@ $action_rows
 </div>
 
 <footer>
-  <p><b>自动部分：</b>价格、高低点、回撤、费率、多空比、OI、恐贪、均线、价位梯、爆仓（Bybit / alternative.me / OKX，每日拉取；爆仓为 OKX 单所样本，非全市场）。<b>手动部分：</b>ETF、联储、鲸鱼、判断与情景（由 Claude 每日复核，标注数据日期）。</p>
+  <p><b>自动部分：</b>价格、高低点、回撤、费率、多空比、OI、恐贪、均线、价位梯、爆仓（Bybit / alternative.me / OKX，每日拉取；爆仓为 OKX 单所样本，非全市场）。<b>手动部分：</b>ETF、联储、鲸鱼、实现价格（周一复核，标注数据日期）；判断、情景与操作写于 $judged_at，依赖的价位前提每日自动核对，失效时判断区会标红。</p>
   $footer_notes
   <p><b>风险提示：</b>周期模板只有 4 个样本，本轮回撤已浅于历史，模板可能正在失效。以上非投资建议，合约请控制仓位、设好止损。</p>
 </footer>
@@ -294,10 +294,15 @@ $action_rows
       var low = Infinity, lowTs = 0;
       w.forEach(function(c){ if (+c[0] > athTs && +c[3] < low){ low = +c[3]; lowTs = +c[0]; } });
       if (low === Infinity){ low = +d[0][4]; lowTs = +d[0][0]; }
+      /* 周线只知道低点在哪一周，用日线定到具体那天（日线只有 200 根） */
+      var lowDay = null;
+      d.forEach(function(c){ var dt = +c[0] - lowTs; if (dt >= 0 && dt < 7*86400000 && (!lowDay || +c[3] < +lowDay[3])) lowDay = c; });
+      if (lowDay) lowTs = +lowDay[0];
       var oi60 = pct(+oi[0].openInterest, +oi[oi.length-1].openInterest);
       var buy = +ls.buyRatio, ratio = buy / +ls.sellRatio;
       slow = {sma30:sma30, ma200:ma200, res60:res60, sup30:sup30, ath:ath, athTs:athTs, low:low, lowTs:lowTs, oi60:oi60, ls:ratio, lsLong:buy*100};
       var ym = function(ts){ var dt = new Date(ts); return dt.getFullYear() + "-" + ("0" + (dt.getMonth()+1)).slice(-2); };
+      slow.lowYm = ym(lowTs);
       setText("ath_k", k(ath)); setText("ath_ym", ym(athTs));
       setText("low_k", k(low)); setText("low_ym", ym(lowTs));
       setText("oi60", signed(oi60, 0).replace("%", "%"));
@@ -314,10 +319,11 @@ $action_rows
     var levels = [
       [slow.res60, null, "60 日高点", "周线站上 = 趋势反转"],
       [slow.sma30, null, "30 日均线", ""],
-      [slow.sup30, null, "生死线", "30 日低点，破了别抄底"],
       [slow.ma200, null, "200 日均线", ""],
-      [price, "NOW", "现价", "箱体中轴，赔率最差"]
+      [slow.low, null, "本轮低点", slow.lowYm + "，周线收破 = 熊市延长"],
+      [price, "NOW", "现价", "距本轮低点 " + signed(pct(price, slow.low), 0)]
     ];
+    if (slow.sup30 > slow.low * 1.005) levels.push([slow.sup30, null, "生死线", "30 日低点，破了别抄底"]);
     MANUAL.forEach(function(m){ levels.push([m.k, m.label || null, m.tag, m.sub || ""]); });
     levels.sort(function(a,b){ return b[0] - a[0]; });
     var ul = byId("ladder"); if (!ul) return;

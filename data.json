@@ -1,54 +1,164 @@
 {
-  "_说明": "手动维护的判断字段。文本里可以用 $price $funding $ls_ratio $res_k $sup_k $sma30_k $ma200_k $months 等脚本变量。每日任务只在规则触发时改这里。",
-  "artifact_url": "https://claude.ai/artifact/KA7ywjoXcqZfRUJ3HgRWeb",
-
-  "regime": "熊市",
-  "phase_index": 4,
-  "phase_label": "筑底期",
-  "verdict_big": "该跌的跌完大半，该涨的还没来。",
-  "verdict_sub": "已跌破 30 日低点，第三腿风险上升。底部区域大概率已在 $low_k 出现（2 月 / 6 月两次在 58–60k 止跌），但牛市启动条件还差两个：联储没转松、没有新买家。",
-  "clock_note": "历史三轮熊市（2014 / 2018 / 2022）都在顶后 12–13 个月见底。现在第 $months 个月。下次减半 2028-04，按模板 2027 下半年才进入起爆窗口。",
-
-  "conditions": [
-    {"state": "ok",   "label": "满足",   "title": "杠杆清干净",   "note": "费率 $funding，Strategy 跌 75% 已卖币"},
-    {"state": "no",   "label": "未满足", "title": "联储转松",     "note": "$fed_rate，$fed_note"},
-    {"state": "half", "label": "等待",   "title": "减半窗口",     "note": "2028-04，还有 $months_to_halving 个月"},
-    {"state": "no",   "label": "未满足", "title": "新的边际买家", "note": "ETF 是上一轮渠道，流向反复摇摆"}
-  ],
-
-  "checklist": [
-    {"state": "no",   "label": "✗",   "title": "联储停止加息 → 首次降息", "note": "必要条件，没它一切免谈"},
-    {"state": "no",   "label": "✗",   "title": "ETF 连续 4 周净流入",     "note": "且费率仍中性（现货驱动）"},
-    {"state": "auto_weekly_break", "label": "✗", "title": "周线收盘站上 $res_k", "note": "60 日高点；自动判定"},
-    {"state": "half", "label": "快了", "title": "鲸鱼 1 年持仓变动翻正",   "note": "从 −28.2 万改善到 −3.9 万 BTC（CryptoQuant 10-25）"},
-    {"state": "no",   "label": "✗",   "title": "出现新叙事 / 新渠道",     "note": "主权储备？养老金？目前没看到"}
-  ],
-
-  "etf": {"date": "12-24", "value": "+$2.8 亿", "cls": "t-good", "note": "12-24 单日净流入约 +$2.8 亿，FBTC +$1.408 亿、IBIT +$1.357 亿领头，扭转当周流出（Cointelegraph 引 Farside，12-25）；但 12 月至 12-25 累计仍净流出约 −$17 亿（Cointelegraph 引 SoSoValue），单日回流不改全月流出（12-28 查）"},
-  "fed": {"rate": "4.00–4.25%", "note": "12-09 加息 25bp 至 4.00–4.25%，12-0 全票，年内第 2 次（FOMC 声明 12-09）；点阵图中位数 2027 年底 4.6%（9 月为 4.1%），仍偏向继续加息（CNBC / Yahoo 12-09）"},
-  "whale": {"value": "+6 万 BTC", "note": "8 月底以来吸筹（CryptoQuant 10-25）"},
-
-  "manual_levels": [
-    {"k": 85300, "tag": "次级阻力", "sub": ""},
-    {"k": 59900, "tag": "2 月低点", "sub": "与 6 月 $low_k 构成双底"},
-    {"k": 55500, "label": "53–58k", "tag": "第三腿目标", "sub": "Grayscale 58k / KuCoin 53–55k"}
-  ],
-
-  "scenarios": [
-    {"name": "箱体筑底", "pct": 35, "cls": "",     "text": "12-09 已加且点阵图偏鹰，此情景要靠 01-27 不再加 + 通胀回落。$sup_k 守住，70–90k 磨到 2027-Q1，6 月低点 $low_k 就是底。"},
-    {"name": "第三腿下跌", "pct": 45, "cls": "bad",  "text": "12-09 已加息，点阵图暗示 2027 还要加；若 ETF 再转持续流出。破 $sup_k → $ma200_k → 再测 $low_k，可能到 53–56k 补足历史回撤。"},
-    {"name": "提前转牛", "pct": 20, "cls": "good", "text": "美伊缓和 → 油价跌 → CPI 回落 → 联储转向。直接站上 $res_k。"}
-  ],
-
-  "actions": [
-    "已破位，不接刀，等 $ma200_k 或本轮低点 $low_k 的反应。",
-    "现货周期仓：等 <b class=\"num\">60–72k</b> 分批，不是现在。",
-    "合约只做箱体边缘：<b class=\"num\">$sup_k</b> 附近多 / <b class=\"num\">85k–$res_k</b> 附近空。",
-    "01-27 议息当天空仓。不管加不加，发布会口风都能打 ±5%，拥挤多头最容易被打。",
-    "没出现「联储暂停 + 周线 >$res_k」前，所有反弹按熊市反弹处理。"
-  ],
-
-  "event": {"date": "01·27", "text": "2027 首次 FOMC 议息（01-26/27）。12-09 刚加到 4.00–4.25%，点阵图指向 2027 再加；看点是会不会连续加：再加走情景 2，暂停则情景 1 / 3 概率上升。"},
-
-  "footer_notes": "<p><b>未核实项：</b>MVRV / 实现价格当前值没拿到可信数字（见 <a href=\"https://studio.glassnode.com/charts/70aa2400-53ee-4cb3-477e-b55793aa210a?a=BTC\">Glassnode</a>）；加息概率为 CME FedWatch 二手引用。</p><p><b>来源：</b>Bybit 行情 / 费率 / OI · alternative.me 恐贪 · <a href=\"https://fortune.com/2026/07/12/bitcoin-bear-market-three-drivers-rebound/\">Fortune 07-12</a> · <a href=\"https://www.analyticsinsight.net/news/bitcoin-price-holds-near-usd-80k-as-traders-await-upcoming-fed-rate-decision\">Analytics Insight 10-25</a>（引 Farside / CryptoQuant）· <a href=\"https://www.kucoin.com/blog/is-2026-btc-crypto-crash-different-will-it-recover\">KuCoin 06-15</a> · 历史周期为训练知识。</p>"
+ "_说明": "手动维护的判断字段。文本里可以用 $price $funding $ls_ratio $ls_note $res_k $sup_k $sma30_k $ma200_k $low_k $low_ym $low_months $dd_low $months 等脚本变量。写法约定：已发生的事写死并带日期；会随行情变的价位用变量。premises 是判断文字依赖的价位前提（var 取 price / low / sup30 / res60 / ma200 / sma30），脚本每天核对，失效就在页面判断区标红并打印 ALERT。review_flags 是周一复核发现、待用户处理的矛盾。行情类提示（测试低点、破 30 日低点、周线突破、费率过热）由脚本现算，不要写进这里。",
+ "artifact_url": "https://claude.ai/artifact/KA7ywjoXcqZfRUJ3HgRWeb",
+ "regime": "熊市",
+ "phase_index": 4,
+ "phase_label": "二次探底后磨底",
+ "verdict_big": "第二次投降已经发生，$low_k 是不是底还没确认。",
+ "verdict_sub": "12 月 3–5 日三天从 59k 砸到 40.8k，58–60k 双底失效，Bybit 多单爆仓连续两天约 1.7 亿、2.2 亿美元（5 月有记录以来最大）。之后四周在 42.5k–51.7k 横盘，12-16 回踩 42.5k 没破前低。现价贴着全网平均成本（实现价格约 49.5k，12-25），过去三轮熊底都在这条线附近或下方；但联储还在加息，磨底不等于转牛。",
+ "clock_note": "历史三轮熊市（2014 / 2018 / 2022）都在顶后 12–13 个月见底、回撤 −77%～−93%。本轮目前的低点 $low_k 出现在第 $low_months 个月（$low_ym），最大回撤 $dd_low：时间到了，深度比历史浅。现在第 $months 个月。下次减半 2028-04，按模板 2027 下半年才进入起爆窗口。",
+ "conditions": [
+  {
+   "state": "auto_leverage",
+   "label": "",
+   "title": "杠杆清干净",
+   "note": "费率 $funding，12 月连环爆仓清了一轮；目前 $ls_note"
+  },
+  {
+   "state": "no",
+   "label": "未满足",
+   "title": "联储转松",
+   "note": "$fed_rate，$fed_note"
+  },
+  {
+   "state": "half",
+   "label": "等待",
+   "title": "减半窗口",
+   "note": "2028-04，还有 $months_to_halving 个月"
+  },
+  {
+   "state": "no",
+   "label": "未满足",
+   "title": "新的边际买家",
+   "note": "ETF 是上一轮渠道，2026 全年净流出，上市以来第一次"
+  }
+ ],
+ "checklist": [
+  {
+   "state": "no",
+   "label": "✗",
+   "title": "联储停止加息 → 首次降息",
+   "note": "必要条件，没它一切免谈"
+  },
+  {
+   "state": "no",
+   "label": "✗",
+   "title": "ETF 连续 4 周净流入",
+   "note": "且费率仍中性（现货驱动）"
+  },
+  {
+   "state": "auto_weekly_break",
+   "label": "✗",
+   "title": "周线收盘站上 $res_k",
+   "note": "60 日高点；自动判定"
+  },
+  {
+   "state": "half",
+   "label": "待查",
+   "title": "鲸鱼 1 年持仓变动翻正",
+   "note": "最后数据 10-25：−3.9 万 BTC（由 −28.2 万改善）；12 月暴跌后没查到新数字"
+  },
+  {
+   "state": "no",
+   "label": "✗",
+   "title": "出现新叙事 / 新渠道",
+   "note": "主权储备？养老金？目前没看到"
+  }
+ ],
+ "etf": {
+  "date": "12-28",
+  "value": "+$1.5 亿",
+  "cls": "t-warn",
+  "note": "12-28 单日净流入约 +$1.48 亿，连续 3 个交易日净流入合计约 $4.49 亿；但 12 月至 12-29 仍净流出约 −$15.5 亿，2026 全年约 −$74 亿，上市以来首个年度净流出（Cointelegraph 引 SoSoValue，12-29；01-02 查）"
+ },
+ "fed": {
+  "rate": "4.00–4.25%",
+  "note": "12-09 加息 25bp 至 4.00–4.25%，12-0 全票，年内第 2 次（FOMC 声明 12-09）；点阵图中位数 2027 年底 4.6%（9 月为 4.1%），仍偏向继续加息（CNBC / Yahoo 12-09）"
+ },
+ "whale": {
+  "value": "+6 万 BTC",
+  "note": "8 月底以来吸筹（CryptoQuant 10-25，12 月暴跌前的数据，未更新）"
+ },
+ "manual_levels": [
+  {
+   "k": 59900,
+   "label": "58–60k",
+   "tag": "原双底，现阻力",
+   "sub": "2 月 / 6 月低点，11 月下旬在此横盘两周后跌破"
+  },
+  {
+   "k": 51700,
+   "tag": "12 月反弹高点",
+   "sub": "磨底区间上沿，日线站稳才算脱离底部区"
+  },
+  {
+   "k": 49500,
+   "tag": "实现价格",
+   "sub": "全网平均成本，12-25 数据"
+  },
+  {
+   "k": 42500,
+   "tag": "12-16 回踩低点",
+   "sub": "更高的低点，跌破就回测 $low_k"
+  },
+  {
+   "k": 29000,
+   "tag": "历史最浅回撤 −77%",
+   "sub": "破 $low_k 后的下一个参照"
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "磨底成功",
+   "pct": 45,
+   "cls": "",
+   "text": "$low_k 就是底。靠 01-27 不再加息、ETF 止住流出；在 $low_k–60k 之间磨到联储转向，时间换空间。"
+  },
+  {
+   "name": "再破底",
+   "pct": 40,
+   "cls": "bad",
+   "text": "01-27 再加息，或 ETF 重新连续流出。周线收破 $low_k，补足历史回撤：−70% 约 38k，−77% 约 29k。"
+  },
+  {
+   "name": "提前转牛",
+   "pct": 15,
+   "cls": "good",
+   "text": "通胀回落，联储提前暂停并转鸽。收复 58–60k 并周线站上 $res_k。"
+  }
+ ],
+ "actions": [
+  "现价夹在 42.5k 与 51.7k 之间、贴着实现价格，区间中段不开新仓。",
+  "现货周期仓：可以开始分批，但每笔要小，只在 <b class=\"num\">$low_k–45k</b> 接；周线收破 $low_k 就停手，等 29–38k。",
+  "合约只做区间两头：<b class=\"num\">42.5k</b> 附近试多，止损放 $low_k 下方；<b class=\"num\">51.7k</b> 和 58–60k 是反弹空的位置。",
+  "01-27 议息当天空仓。不管加不加，发布会口风都能打 ±5%，拥挤多头最容易被打。",
+  "没出现「联储暂停 + 周线 >$res_k」前，所有反弹按熊市反弹处理。"
+ ],
+ "event": {
+  "date": "01·27",
+  "text": "2027 首次 FOMC 议息（01-26/27）。12-09 刚加到 4.00–4.25%，点阵图指向 2027 再加；看点是会不会连续加：再加走情景 2，暂停则情景 1 / 3 概率上升。"
+ },
+ "footer_notes": "<p><b>未核实项：</b>鲸鱼持仓最后数据是 10-25，12 月暴跌后未更新；加息概率为 CME FedWatch 二手引用；爆仓金额为单所数据（页面卡片是 OKX，判断里引用的是本机记录的 Bybit）。</p><p><b>来源：</b>Bybit 行情 / 费率 / OI · alternative.me 恐贪 · 实现价格 <a href=\"https://bitcoin-data.com/\">bitcoin-data.com</a>（12-25）· <a href=\"https://cointelegraph.com/news/bitcoin-etf-inflow-streak-449-million-three-day\">Cointelegraph 12-29</a>（引 SoSoValue）· <a href=\"https://www.analyticsinsight.net/news/bitcoin-price-holds-near-usd-80k-as-traders-await-upcoming-fed-rate-decision\">Analytics Insight 10-25</a>（引 CryptoQuant）· 历史周期为训练知识。</p>",
+ "judged_at": "2027-01-02",
+ "premises": [
+  {
+   "var": "low",
+   "op": ">=",
+   "value": 40700,
+   "msg": "本轮低点 40.8k 未破"
+  },
+  {
+   "var": "price",
+   "op": ">",
+   "value": 42400,
+   "msg": "现价在 12-16 回踩低点 42.5k 上方"
+  },
+  {
+   "var": "price",
+   "op": "<",
+   "value": 51800,
+   "msg": "现价在 12 月反弹高点 51.7k 下方"
+  }
+ ],
+ "review_flags": []
 }

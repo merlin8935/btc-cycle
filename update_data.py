@@ -145,6 +145,12 @@ def fetch():
     ath_dt, ath = max(((d, h) for d, h, _, _ in wk), key=lambda x: x[1])
     after = [(d, l) for d, _, l, _ in wk if d > ath_dt]
     low_dt, low = min(after, key=lambda x: x[1]) if after else (ath_dt, price)
+    # 周线只知道低点在哪一周（周一起算，月初的低点会被标成上个月）；用日线定到具体那天。
+    # 日线只有 200 根，更早的低点保留周起始日。
+    in_week = [(datetime.fromtimestamp(int(c[0]) / 1000, KL), float(c[3])) for c in daily
+               if 0 <= int(c[0]) / 1000 - low_dt.timestamp() < 7 * 86400]
+    if in_week:
+        low_dt = min(in_week, key=lambda x: x[1])[0]
     # 上一根已收周线（index 1）是否站上 60 日高
     last_closed_week_close = wk[1][3] if len(wk) > 1 else price
     weekly_break = last_closed_week_close > res60
@@ -193,6 +199,31 @@ def row(state, label, title, note):
             f'<div><b>{title}</b><small>{note}</small></div></li>')
 
 
+OPS = {">": lambda a, b: a > b, ">=": lambda a, b: a >= b, "<": lambda a, b: a < b, "<=": lambda a, b: a <= b}
+
+
+def broken_premises(live, data):
+    """data.json 的 premises（判断文字依赖的价位前提）对照当前数字，返回已不成立的条目；
+    review_flags 是周一复核留下的待处理矛盾，一并显示。"""
+    out = [f"「{p['msg']}」（现 {k(live[p['var']])}）" for p in data.get("premises", [])
+           if not OPS[p["op"]](live[p["var"]], p["value"])]
+    return out + list(data.get("review_flags", []))
+
+
+def live_notes(live):
+    """随行情出现、行情走了自动撤掉的提示句。以前由每日任务写死进 data.json，行情变了也不会撤。"""
+    out = []
+    if live["price"] < live["low"] * 1.02:
+        out.append(f"正在测试本轮低点 {k(live['low'])}，守不守住决定熊市是否延长。")
+    elif live["price"] < live["sup30"]:
+        out.append(f"已跌破 30 日低点 {k(live['sup30'])}。")
+    if live["weekly_break"]:
+        out.append(f"上周线已收在 60 日高点 {k(live['res60'])} 上方。")
+    if live["funding"] > 0.05:
+        out.append(f"费率 {live['funding']:+.3f}% 过热，多头拥挤，不追多。")
+    return out
+
+
 def build(live, data, history):
     now = datetime.now(KL)
     today = now.strftime("%Y-%m-%d")
@@ -214,6 +245,9 @@ def build(live, data, history):
         ath_k=k(live["ath"]), ath_ym=live["ath_dt"].strftime("%Y-%m"),
         chg_low=f"{pct(live['price'], live['low']):+.0f}%",
         low_k=k(live["low"]), low_ym=live["low_dt"].strftime("%Y-%m"),
+        low_months=(live["low_dt"].year - live["ath_dt"].year) * 12 + live["low_dt"].month - live["ath_dt"].month,
+        dd_low=f"−{abs(pct(live['low'], live['ath'])):.0f}%",
+        judged_at=data.get("judged_at", "—"),
         funding=f"{live['funding']:+.3f}%",
         ls_ratio=f"{live['ls_ratio']:.2f}",
         res_k=k(live["res60"]), sup_k=k(live["sup30"]),
@@ -302,7 +336,16 @@ def build(live, data, history):
     sub = lambda s: Template(s).safe_substitute(v)
     v["title"] = f"{data['regime']}第 {months} 个月，{data['phase_label']}"
     v["verdict_big"] = sub(data["verdict_big"])
-    v["verdict_sub"] = sub(data["verdict_sub"])
+    # 判断区开头：前提失效标红 + 行情提示，都按当前数字现算
+    live["broken"] = broken_premises(live, data)
+    head = ""
+    if live["broken"]:
+        head += (f'<b class="t-bad">⚠ 判断写于 {v["judged_at"]}，以下前提已不成立：{"；".join(live["broken"])}。'
+                 f'下面的文字待复核，先看数字。</b> ')
+    notes = live_notes(live)
+    if notes:
+        head += f'<b class="t-warn">{"".join(notes)}</b> '
+    v["verdict_sub"] = head + sub(data["verdict_sub"])
     v["clock_note"] = sub(data["clock_note"])
     for i in range(1, 7):
         v[f"ph{i}"] = "done" if i < data["phase_index"] else "now" if i == data["phase_index"] else ""
@@ -312,9 +355,14 @@ def build(live, data, history):
         for kk, vv in data[key].items():
             v[f"{key}_{kk}"] = sub(vv)
 
-    conds = data["conditions"]
-    v["cond_rows"] = "\n".join(row(c["state"], c["label"], sub(c["title"]), sub(c["note"])) for c in conds)
-    v["cond_score"] = sum(1 for c in conds if c["state"] == "ok")
+    crows, cscore = [], 0
+    for c in data["conditions"]:
+        state, label = c["state"], c["label"]
+        if state == "auto_leverage":  # 费率不过热且散户多空比不拥挤才算清干净
+            state, label = ("ok", "满足") if live["funding"] <= 0.05 and live["ls_ratio"] <= 1.5 else ("half", "部分")
+        cscore += state == "ok"
+        crows.append(row(state, label, sub(c["title"]), sub(c["note"])))
+    v["cond_rows"], v["cond_score"] = "\n".join(crows), cscore
 
     rows, score = [], 0
     for c in data["checklist"]:
@@ -329,10 +377,12 @@ def build(live, data, history):
     levels = [
         (live["res60"], None, "60 日高点", f"周线站上 = 趋势反转"),
         (live["sma30"], None, "30 日均线", ""),
-        (live["sup30"], None, "生死线", "30 日低点，破了别抄底"),
         (live["ma200"], None, "200 日均线", ""),
-        (live["price"], "NOW", "现价", "箱体中轴，赔率最差"),
+        (live["low"], None, "本轮低点", f"{v['low_ym']}，周线收破 = 熊市延长"),
+        (live["price"], "NOW", "现价", f"距本轮低点 {v['chg_low']}"),
     ]
+    if live["sup30"] > live["low"] * 1.005:  # 30 日低点就是本轮低点时不重复列
+        levels.append((live["sup30"], None, "生死线", "30 日低点，破了别抄底"))
     levels += [(m["k"], m.get("label"), m["tag"], m.get("sub", "")) for m in data["manual_levels"]]
     lad = []
     for p, label, tag, s in sorted(levels, key=lambda x: -x[0]):
@@ -371,6 +421,8 @@ def alerts(live):
         out.append(f"ALERT 费率过热 {live['funding']:+.3f}%")
     if live["price"] < live["low"] * 1.02:
         out.append(f"ALERT 逼近本轮低点 {k(live['low'])}")
+    for b in live.get("broken", []):
+        out.append(f"ALERT 判断前提失效：{b}")
     total = live["liq_long"] + live["liq_short"]
     if live.get("liq_avg") and total > 3 * live["liq_avg"]:
         side = "多头" if live["liq_long"] > live["liq_short"] else "空头"
