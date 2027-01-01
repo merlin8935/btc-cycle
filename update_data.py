@@ -136,8 +136,13 @@ def fetch():
     lows = [float(c[3]) for c in daily]
     sma30 = sum(closes[:30]) / 30
     ma200 = sum(closes) / len(closes)
-    res60 = max(highs[1:61])  # 不含今天
     sup30 = min(lows[1:31])
+    dts = [datetime.fromtimestamp(int(c[0]) / 1000, KL) for c in daily]
+
+    def high60_before(t):
+        """t 之前 60 根日线的最高点"""
+        h = [hi for d, hi in zip(dts, highs) if d < t][:60]
+        return max(h) if h else max(highs)
 
     # 周线 200 根：ATH 与本轮低点
     weekly = bybit("kline", interval="W", limit=200)
@@ -150,10 +155,15 @@ def fetch():
     in_week = [(datetime.fromtimestamp(int(c[0]) / 1000, KL), float(c[3])) for c in daily
                if 0 <= int(c[0]) / 1000 - low_dt.timestamp() < 7 * 86400]
     if in_week:
-        low_dt = min(in_week, key=lambda x: x[1])[0]
-    # 上一根已收周线（index 1）是否站上 60 日高
-    last_closed_week_close = wk[1][3] if len(wk) > 1 else price
-    weekly_break = last_closed_week_close > res60
+        day = min(in_week, key=lambda x: x[1])
+        if abs(day[1] / low - 1) < 1e-4:  # 那一周只剩几天在日线窗口里时，日线最低不是真低点，不采用
+            low_dt = day[0]
+    # 60 日高点 = 本周开盘前 60 天的最高点，也就是本周周线收盘要站上的位置。
+    res60 = high60_before(wk[0][0])
+    # 上一根已收周线（index 1）是否站上「它开盘前」的 60 日高点。
+    # 不能拿含它自己高点的窗口来比：那样收盘永远不可能更高，判定恒为 False。
+    break_ref = high60_before(wk[1][0]) if len(wk) > 1 else res60
+    weekly_break = len(wk) > 1 and wk[1][3] > break_ref
 
     # OI 60 日
     oi = bybit("open-interest", intervalTime="1d", limit=60)
@@ -183,6 +193,7 @@ def fetch():
         bn = dict(bn_ok=False, bn_long=0.0, top_long=0.0, taker=1.0)
 
     return dict(price=price, funding=funding, sma30=sma30, ma200=ma200, res60=res60, sup30=sup30,
+                break_ref=break_ref, low7=min(lows[:7]), high7=max(highs[:7]),  # 近 7 天高低，给判断前提用
                 ath=ath, ath_dt=ath_dt, low=low, low_dt=low_dt, weekly_break=weekly_break,
                 oi60=oi60, ls_ratio=ls_ratio, ls_long=buy * 100, fng=fng_now, **liq, **bn)
 
@@ -203,11 +214,19 @@ OPS = {">": lambda a, b: a > b, ">=": lambda a, b: a >= b, "<": lambda a, b: a <
 
 
 def broken_premises(live, data):
-    """data.json 的 premises（判断文字依赖的价位前提）对照当前数字，返回已不成立的条目；
-    review_flags 是周一复核留下的待处理矛盾，一并显示。"""
+    """data.json 的 premises（判断文字依赖的价位前提）对照当前数字，返回已不成立的条目。
+    review_by 是判断文字的有效期（例如议息日之后要重写），过期也算。"""
     out = [f"「{p['msg']}」（现 {k(live[p['var']])}）" for p in data.get("premises", [])
            if not OPS[p["op"]](live[p["var"]], p["value"])]
-    return out + list(data.get("review_flags", []))
+    if data.get("review_by") and datetime.now(KL).strftime("%Y-%m-%d") >= data["review_by"]:
+        out.append(data.get("review_by_msg", f"判断有效期 {data['review_by']} 已过"))
+    return out
+
+
+def review_flags(data):
+    """周一复核留下、等用户处理的矛盾。任务写成字符串时也当一条处理。"""
+    f = data.get("review_flags", [])
+    return [f] if isinstance(f, str) else list(f)
 
 
 def live_notes(live):
@@ -218,7 +237,7 @@ def live_notes(live):
     elif live["price"] < live["sup30"]:
         out.append(f"已跌破 30 日低点 {k(live['sup30'])}。")
     if live["weekly_break"]:
-        out.append(f"上周线已收在 60 日高点 {k(live['res60'])} 上方。")
+        out.append(f"上周线已收在 60 日高点 {k(live['break_ref'])} 上方。")
     if live["funding"] > 0.05:
         out.append(f"费率 {live['funding']:+.3f}% 过热，多头拥挤，不追多。")
     return out
@@ -262,7 +281,7 @@ def build(live, data, history):
     v["funding_cls"], v["funding_note"] = (
         ("t-bad", "过热，杠杆多头拥挤") if f > 0.05 else
         ("t-good", "负费率，空头拥挤") if f < -0.01 else
-        ("t-good", "中性，杠杆已清"))
+        ("t-good", "中性，无杠杆溢价"))
     r = live["ls_ratio"]
     v["ls_cls"], v["ls_note"] = (
         ("t-bad", f"{live['ls_long']:.0f}% 散户做多，拥挤") if r > 1.5 else
@@ -337,11 +356,13 @@ def build(live, data, history):
     v["title"] = f"{data['regime']}第 {months} 个月，{data['phase_label']}"
     v["verdict_big"] = sub(data["verdict_big"])
     # 判断区开头：前提失效标红 + 行情提示，都按当前数字现算
-    live["broken"] = broken_premises(live, data)
+    live["broken"], live["flags"] = broken_premises(live, data), review_flags(data)
     head = ""
     if live["broken"]:
         head += (f'<b class="t-bad">⚠ 判断写于 {v["judged_at"]}，以下前提已不成立：{"；".join(live["broken"])}。'
                  f'下面的文字待复核，先看数字。</b> ')
+    if live["flags"]:
+        head += f'<b class="t-bad">⚠ 周一复核发现、待处理：{"；".join(live["flags"])}。</b> '
     notes = live_notes(live)
     if notes:
         head += f'<b class="t-warn">{"".join(notes)}</b> '
@@ -375,14 +396,15 @@ def build(live, data, history):
 
     # 价位梯：自动 + 手动，按价格降序，现价插入高亮
     levels = [
-        (live["res60"], None, "60 日高点", f"周线站上 = 趋势反转"),
+        (live["res60"], None, "60 日高点", "周线站上 = 转牛清单第 3 项"),
         (live["sma30"], None, "30 日均线", ""),
         (live["ma200"], None, "200 日均线", ""),
         (live["low"], None, "本轮低点", f"{v['low_ym']}，周线收破 = 熊市延长"),
         (live["price"], "NOW", "现价", f"距本轮低点 {v['chg_low']}"),
     ]
-    if live["sup30"] > live["low"] * 1.005:  # 30 日低点就是本轮低点时不重复列
-        levels.append((live["sup30"], None, "生死线", "30 日低点，破了别抄底"))
+    # 30 日低点和本轮低点或某个手动价位重合时不重复列
+    if all(abs(live["sup30"] / x - 1) > 0.005 for x in [live["low"]] + [m["k"] for m in data["manual_levels"]]):
+        levels.append((live["sup30"], None, "30 日低点", ""))
     levels += [(m["k"], m.get("label"), m["tag"], m.get("sub", "")) for m in data["manual_levels"]]
     lad = []
     for p, label, tag, s in sorted(levels, key=lambda x: -x[0]):
@@ -414,15 +436,17 @@ def build(live, data, history):
 def alerts(live):
     out = []
     if live["price"] < live["sup30"]:
-        out.append(f"ALERT 跌破生死线 {k(live['sup30'])}，现价 {k(live['price'])}")
+        out.append(f"ALERT 跌破 30 日低点 {k(live['sup30'])}，现价 {k(live['price'])}")
     if live["weekly_break"]:
-        out.append(f"ALERT 上周线收盘站上 60 日高点 {k(live['res60'])}")
+        out.append(f"ALERT 上周线收盘站上 60 日高点 {k(live['break_ref'])}")
     if live["funding"] > 0.05:
         out.append(f"ALERT 费率过热 {live['funding']:+.3f}%")
     if live["price"] < live["low"] * 1.02:
         out.append(f"ALERT 逼近本轮低点 {k(live['low'])}")
     for b in live.get("broken", []):
         out.append(f"ALERT 判断前提失效：{b}")
+    for b in live.get("flags", []):
+        out.append(f"ALERT 待处理复核：{b}")
     total = live["liq_long"] + live["liq_short"]
     if live.get("liq_avg") and total > 3 * live["liq_avg"]:
         side = "多头" if live["liq_long"] > live["liq_short"] else "空头"

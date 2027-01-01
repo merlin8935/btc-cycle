@@ -1,12 +1,12 @@
 {
- "_说明": "手动维护的判断字段。文本里可以用 $price $funding $ls_ratio $ls_note $res_k $sup_k $sma30_k $ma200_k $low_k $low_ym $low_months $dd_low $months 等脚本变量。写法约定：已发生的事写死并带日期；会随行情变的价位用变量。premises 是判断文字依赖的价位前提（var 取 price / low / sup30 / res60 / ma200 / sma30），脚本每天核对，失效就在页面判断区标红并打印 ALERT。review_flags 是周一复核发现、待用户处理的矛盾。行情类提示（测试低点、破 30 日低点、周线突破、费率过热）由脚本现算，不要写进这里。",
+ "_说明": "手动维护的判断字段。文本里可以用 $price $funding $ls_ratio $ls_note $res_k $sup_k $sma30_k $ma200_k $low_k $low_ym $low_months $dd_low $months 等脚本变量。写法约定：变量只用来陈述当前事实；止损、停手、目标、条件里的价位一律写死（变量会跟着行情走，条件就失效了），已发生的事写死并带日期。premises 是判断文字依赖的价位前提（var 取 price / low / low7 / high7 / sup30 / res60 / ma200 / sma30，low7 / high7 是近 7 天最低 / 最高），review_by 是判断的有效期；脚本每天核对，失效就在页面判断区标红并打印 ALERT。review_flags 是周一复核发现、待用户处理的矛盾（数组）。行情类提示（测试低点、破 30 日低点、周线突破、费率过热）由脚本现算，不要写进这里。",
  "artifact_url": "https://claude.ai/artifact/KA7ywjoXcqZfRUJ3HgRWeb",
  "regime": "熊市",
  "phase_index": 4,
  "phase_label": "二次探底后磨底",
- "verdict_big": "第二次投降已经发生，$low_k 是不是底还没确认。",
- "verdict_sub": "12 月 3–5 日三天从 59k 砸到 40.8k，58–60k 双底失效，Bybit 多单爆仓连续两天约 1.7 亿、2.2 亿美元（5 月有记录以来最大）。之后四周在 42.5k–51.7k 横盘，12-16 回踩 42.5k 没破前低。现价贴着全网平均成本（实现价格约 49.5k，12-25），过去三轮熊底都在这条线附近或下方；但联储还在加息，磨底不等于转牛。",
- "clock_note": "历史三轮熊市（2014 / 2018 / 2022）都在顶后 12–13 个月见底、回撤 −77%～−93%。本轮目前的低点 $low_k 出现在第 $low_months 个月（$low_ym），最大回撤 $dd_low：时间到了，深度比历史浅。现在第 $months 个月。下次减半 2028-04，按模板 2027 下半年才进入起爆窗口。",
+ "verdict_big": "第二次投降已经发生，40.8k 是不是底还没确认。",
+ "verdict_sub": "12 月 3–5 日三天从 59k 砸到 40.8k，58–60k 双底失效，Bybit 多单爆仓连续两天约 1.7 亿、2.2 亿美元（5 月有记录以来最大）。之后四周在 42.5k–51.7k 横盘，12-16 回踩 42.5k 没破前低。全网平均成本（实现价格，12-25 约 49.5k）就在这个区间里，过去三轮熊底都在这条线附近或下方；但联储还在加息、ETF 全年净流出，磨底不等于转牛。",
+ "clock_note": "历史三轮熊市（2014 / 2018 / 2022）都在顶后 12–13 个月见底、回撤约 −77%～−86%。本轮目前的低点 $low_k 出现在第 $low_months 个月（$low_ym），最大回撤 $dd_low：时间到了，深度比历史浅。现在第 $months 个月。下次减半 2028-04，按模板 2027 下半年才进入起爆窗口。",
  "conditions": [
   {
    "state": "auto_leverage",
@@ -38,7 +38,7 @@
    "state": "no",
    "label": "✗",
    "title": "联储停止加息 → 首次降息",
-   "note": "必要条件，没它一切免谈"
+   "note": "最强的外部条件；但见底可以更早，2022-11 的底比最后一次加息早 8 个月"
   },
   {
    "state": "no",
@@ -99,12 +99,12 @@
   {
    "k": 42500,
    "tag": "12-16 回踩低点",
-   "sub": "更高的低点，跌破就回测 $low_k"
+   "sub": "更高的低点，跌破就回测 40.8k"
   },
   {
    "k": 29000,
    "tag": "历史最浅回撤 −77%",
-   "sub": "破 $low_k 后的下一个参照"
+   "sub": "周线收破 40.8k 后的下一个参照"
   }
  ],
  "scenarios": [
@@ -112,33 +112,33 @@
    "name": "磨底成功",
    "pct": 45,
    "cls": "",
-   "text": "$low_k 就是底。靠 01-27 不再加息、ETF 止住流出；在 $low_k–60k 之间磨到联储转向，时间换空间。"
+   "text": "40.8k 就是底。底可以先于联储转向出现（2022 年就是），但要 01-27 不再超预期、ETF 止住流出；在 40.8k–60k 之间磨，时间换空间。"
   },
   {
    "name": "再破底",
    "pct": 40,
    "cls": "bad",
-   "text": "01-27 再加息，或 ETF 重新连续流出。周线收破 $low_k，补足历史回撤：−70% 约 38k，−77% 约 29k。"
+   "text": "01-27 再加息，或 ETF 重新连续流出。周线收破 40.8k，补足历史回撤：−70% 约 38k，−77% 约 29k。"
   },
   {
    "name": "提前转牛",
    "pct": 15,
    "cls": "good",
-   "text": "通胀回落，联储提前暂停并转鸽。收复 58–60k 并周线站上 $res_k。"
+   "text": "通胀回落，联储提前暂停并转鸽。周线收复 58–60k。"
   }
  ],
  "actions": [
-  "现价夹在 42.5k 与 51.7k 之间、贴着实现价格，区间中段不开新仓。",
-  "现货周期仓：可以开始分批，但每笔要小，只在 <b class=\"num\">$low_k–45k</b> 接；周线收破 $low_k 就停手，等 29–38k。",
-  "合约只做区间两头：<b class=\"num\">42.5k</b> 附近试多，止损放 $low_k 下方；<b class=\"num\">51.7k</b> 和 58–60k 是反弹空的位置。",
-  "01-27 议息当天空仓。不管加不加，发布会口风都能打 ±5%，拥挤多头最容易被打。",
-  "没出现「联储暂停 + 周线 >$res_k」前，所有反弹按熊市反弹处理。"
+  "42.5k–51.7k 区间的中段（47k 上下，也是实现价格附近）不开新仓，只做两头。",
+  "现货周期仓：可以开始分批，但每笔要小，只在 <b class=\"num\">40.8k–45k</b> 接；周线收破 40.8k 就停手，等 29–38k。",
+  "合约只做区间两头：<b class=\"num\">42.5k</b> 附近试多，止损放 40.8k 下方；<b class=\"num\">51.7k</b> 和 58–60k 是反弹空的位置。",
+  "01-27 议息：决议在大马时间 <b class=\"num\">01-28 凌晨 3:00</b> 公布，3:30 发布会。公布前空仓，发布会后再进；口风能打 ±5%，拥挤多头最容易被打。",
+  "没出现「联储暂停 + 周线站回 58–60k 上方」前，所有反弹按熊市反弹处理。"
  ],
  "event": {
   "date": "01·27",
-  "text": "2027 首次 FOMC 议息（01-26/27）。12-09 刚加到 4.00–4.25%，点阵图指向 2027 再加；看点是会不会连续加：再加走情景 2，暂停则情景 1 / 3 概率上升。"
+  "text": "2027 首次 FOMC 议息（01-26/27），大马时间 01-28 凌晨 3:00 公布。12-09 刚加到 4.00–4.25%，点阵图指向 2027 再加；看点是会不会连续加：再加走情景 2，暂停则情景 1 / 3 概率上升。"
  },
- "footer_notes": "<p><b>未核实项：</b>鲸鱼持仓最后数据是 10-25，12 月暴跌后未更新；加息概率为 CME FedWatch 二手引用；爆仓金额为单所数据（页面卡片是 OKX，判断里引用的是本机记录的 Bybit）。</p><p><b>来源：</b>Bybit 行情 / 费率 / OI · alternative.me 恐贪 · 实现价格 <a href=\"https://bitcoin-data.com/\">bitcoin-data.com</a>（12-25）· <a href=\"https://cointelegraph.com/news/bitcoin-etf-inflow-streak-449-million-three-day\">Cointelegraph 12-29</a>（引 SoSoValue）· <a href=\"https://www.analyticsinsight.net/news/bitcoin-price-holds-near-usd-80k-as-traders-await-upcoming-fed-rate-decision\">Analytics Insight 10-25</a>（引 CryptoQuant）· 历史周期为训练知识。</p>",
+ "footer_notes": "<p><b>未核实项：</b>鲸鱼持仓最后数据是 10-25，12 月暴跌后未更新；爆仓金额为单所数据（页面卡片是 OKX，判断里引用的是本机记录的 Bybit）。</p><p><b>来源：</b>Bybit 行情 / 费率 / OI · alternative.me 恐贪 · 实现价格 <a href=\"https://bitcoin-data.com/\">bitcoin-data.com</a>（12-25）· <a href=\"https://cointelegraph.com/news/bitcoin-etf-inflow-streak-449-million-three-day\">Cointelegraph 12-29</a>（引 SoSoValue）· <a href=\"https://www.analyticsinsight.net/news/bitcoin-price-holds-near-usd-80k-as-traders-await-upcoming-fed-rate-decision\">Analytics Insight 10-25</a>（引 CryptoQuant）· 历史周期为训练知识。</p>",
  "judged_at": "2027-01-02",
  "premises": [
   {
@@ -148,17 +148,19 @@
    "msg": "本轮低点 40.8k 未破"
   },
   {
-   "var": "price",
+   "var": "low7",
    "op": ">",
    "value": 42400,
-   "msg": "现价在 12-16 回踩低点 42.5k 上方"
+   "msg": "近 7 天没有跌破 12-16 回踩低点 42.5k"
   },
   {
-   "var": "price",
+   "var": "high7",
    "op": "<",
    "value": 51800,
-   "msg": "现价在 12 月反弹高点 51.7k 下方"
+   "msg": "近 7 天没有突破 12 月反弹高点 51.7k"
   }
  ],
- "review_flags": []
+ "review_flags": [],
+ "review_by": "2027-01-28",
+ "review_by_msg": "01-27 议息已过，情景和操作里的议息内容待更新"
 }
