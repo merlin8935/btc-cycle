@@ -287,7 +287,7 @@ $action_rows
       var sum = function(arr){ return arr.reduce(function(a,b){ return a+b; }, 0); };
       var sma30 = sum(closes.slice(0,30)) / 30;
       var ma200 = sum(closes) / closes.length;
-      /* 60 日高点 = 本周开盘前 60 天的最高点（本周周线收盘要站上的位置），与 update_data.py 一致 */
+      /* 60 日高点 = 本周开盘前 60 天的最高点（近期阻力参照），与 update_data.py 一致 */
       var wkStart = +w[0][0];
       var res60 = Math.max.apply(null, d.filter(function(c){ return +c[0] < wkStart; }).slice(0,60).map(function(c){ return +c[2]; }));
       var sup30 = Math.min.apply(null, d.slice(1,31).map(function(c){ return +c[3]; }));
@@ -319,7 +319,7 @@ $action_rows
   function renderLadder(price){
     if (!slow) return;
     var levels = [
-      [slow.res60, null, "60 日高点", "本周周线收盘要站上的位置"],
+      [slow.res60, null, "60 日高点", ""],
       [slow.sma30, null, "30 日均线", ""],
       [slow.ma200, null, "200 日均线", ""],
       [slow.low, null, "本轮低点", slow.lowYm + "，周线收破 = 熊市延长"],

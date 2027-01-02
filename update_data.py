@@ -158,12 +158,10 @@ def fetch():
         day = min(in_week, key=lambda x: x[1])
         if abs(day[1] / low - 1) < 1e-4:  # 那一周只剩几天在日线窗口里时，日线最低不是真低点，不采用
             low_dt = day[0]
-    # 60 日高点 = 本周开盘前 60 天的最高点，也就是本周周线收盘要站上的位置。
+    # 60 日高点 = 本周开盘前 60 天的最高点，只当近期阻力参照（会跟着行情滚动，不再当转牛门槛）。
     res60 = high60_before(wk[0][0])
-    # 上一根已收周线（index 1）是否站上「它开盘前」的 60 日高点。
-    # 不能拿含它自己高点的窗口来比：那样收盘永远不可能更高，判定恒为 False。
-    break_ref = high60_before(wk[1][0]) if len(wk) > 1 else res60
-    weekly_break = len(wk) > 1 and wk[1][3] > break_ref
+    # 上一根已收周线（index 1）的收盘价，给转牛清单第 3 项用；门槛是 data.json 里写死的价位。
+    prev_wk_close = wk[1][3] if len(wk) > 1 else 0.0
 
     # OI 60 日
     oi = bybit("open-interest", intervalTime="1d", limit=60)
@@ -193,8 +191,8 @@ def fetch():
         bn = dict(bn_ok=False, bn_long=0.0, top_long=0.0, taker=1.0)
 
     return dict(price=price, funding=funding, sma30=sma30, ma200=ma200, res60=res60, sup30=sup30,
-                break_ref=break_ref, bars=list(zip(dts, highs, lows)),  # 日线 (日期, 高, 低)，给判断前提用
-                ath=ath, ath_dt=ath_dt, low=low, low_dt=low_dt, weekly_break=weekly_break,
+                prev_wk_close=prev_wk_close, bars=list(zip(dts, highs, lows)),  # 日线 (日期, 高, 低)，给判断前提用
+                ath=ath, ath_dt=ath_dt, low=low, low_dt=low_dt,
                 oi60=oi60, ls_ratio=ls_ratio, ls_long=buy * 100, fng=fng_now, **liq, **bn)
 
 
@@ -237,6 +235,12 @@ def review_flags(data):
     return [f] if isinstance(f, str) else [str(x) for x in f]
 
 
+def set_weekly_break(live, data):
+    """转牛清单第 3 项：上一根已收周线收在固定门槛上方。门槛写在 data.json 清单那一项的 level。"""
+    live["break_level"] = next(c["level"] for c in data["checklist"] if c["state"] == "auto_weekly_break")
+    live["weekly_break"] = live["prev_wk_close"] > live["break_level"]
+
+
 def live_notes(live):
     """随行情出现、行情走了自动撤掉的提示句。以前由每日任务写死进 data.json，行情变了也不会撤。"""
     out = []
@@ -245,7 +249,7 @@ def live_notes(live):
     elif live["price"] < live["sup30"]:
         out.append(f"已跌破 30 日低点 {k(live['sup30'])}。")
     if live["weekly_break"]:
-        out.append(f"上周线已收在 60 日高点 {k(live['break_ref'])} 上方。")
+        out.append(f"上周线已收在 {k(live['break_level'])} 上方（转牛清单第 3 项）。")
     if live["funding"] > 0.05:
         out.append(f"费率 {live['funding']:+.3f}% 过热，多头拥挤，不追多。")
     return out
@@ -278,7 +282,6 @@ def build(live, data, history):
         funding=f"{live['funding']:+.3f}%",
         ls_ratio=f"{live['ls_ratio']:.2f}",
         res_k=k(live["res60"]), sup_k=k(live["sup30"]),
-        brk_k=k(live["break_ref"] if live["weekly_break"] else live["res60"]),
         sma30_k=k(live["sma30"]), ma200_k=k(live["ma200"]),
         oi60=f"{live['oi60']:+.0f}%",
         fng=str(live["fng"]), fng_note=fng_note,
@@ -405,7 +408,7 @@ def build(live, data, history):
 
     # 价位梯：自动 + 手动，按价格降序，现价插入高亮
     levels = [
-        (live["res60"], None, "60 日高点", "本周周线收盘要站上的位置"),
+        (live["res60"], None, "60 日高点", ""),
         (live["sma30"], None, "30 日均线", ""),
         (live["ma200"], None, "200 日均线", ""),
         (live["low"], None, "本轮低点", f"{v['low_ym']}，周线收破 = 熊市延长"),
@@ -447,7 +450,7 @@ def alerts(live):
     if live["price"] < live["sup30"]:
         out.append(f"ALERT 跌破 30 日低点 {k(live['sup30'])}，现价 {k(live['price'])}")
     if live["weekly_break"]:
-        out.append(f"ALERT 上周线收盘站上 60 日高点 {k(live['break_ref'])}")
+        out.append(f"ALERT 上周线收盘站上 {k(live['break_level'])}（转牛清单第 3 项）")
     if live["funding"] > 0.05:
         out.append(f"ALERT 费率过热 {live['funding']:+.3f}%")
     if live["price"] < live["low"] * 1.02:
@@ -467,6 +470,7 @@ def main():
     data = json.loads(DATA.read_text())
     history = load_history()
     live = fetch()
+    set_weekly_break(live, data)
     v = build(live, data, history)
     body = Template(TEMPLATE.read_text()).substitute(v)
     OUT.write_text(body)
